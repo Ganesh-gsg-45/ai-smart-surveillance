@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Live Monitoring{% endblock %}
+{% block page_title %}Live Camera Monitoring{% endblock %}
+{% block page_subtitle %}Real-time ESP32-CAM video stream and connection telemetry{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="panel-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-semibold" id="liveCameraTitle">ESP32-CAM Primary</span>
+                    <span class="status-pill status-unconfigured" id="liveStatusPill">
+                        <span class="status-dot"></span>
+                        <span>NOT CONFIGURED</span>
+                    </span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button id="liveRefreshBtn" class="btn btn-sm btn-outline-primary" type="button">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Stream
+                    </button>
+                    <button id="liveFullscreenBtn" class="btn btn-sm btn-outline-secondary" type="button">
+                        <i class="bi bi-fullscreen me-1"></i>Full Screen
+                    </button>
+                </div>
+            </div>
+
+            <div class="camera-viewport" id="cameraViewport">
+                <div class="camera-hud">
+                    <span class="camera-hud-tag font-mono" id="hudCameraId">ESP32-CAM-01</span>
+                    <span class="camera-hud-tag font-mono" id="hudStreamState">STREAM: IDLE</span>
+                </div>
+
+                <img id="liveStreamImg" src="" alt="ESP32-CAM Live Stream" class="d-none">
+
+                <div id="cameraPlaceholder" class="camera-placeholder">
+                    <div class="camera-placeholder-icon">
+                        <i class="bi bi-camera-video-off"></i>
+                    </div>
+                    <h3 class="h6 fw-semibold mb-2" id="placeholderTitle">
+                        Camera not configured. Connect your ESP32-CAM to begin monitoring.
+                    </h3>
+                    <p class="small text-secondary mb-3" id="placeholderSubtitle">
+                        No Wi-Fi stream URL is currently set. Once your ESP32-CAM is configured on your network, add its stream URL in System Settings.
+                    </p>
+                    <a href="{{ url_for('dashboard.settings_page') }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-sliders me-1"></i>Configure Camera Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel-card h-100">
+            <h2 class="h6 fw-semibold mb-3">Camera Information</h2>
+            <div class="vstack gap-3 small">
+                <div class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                    <span class="text-secondary">Camera ID</span>
+                    <span class="font-mono" id="infoCameraId">ESP32-CAM-01</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                    <span class="text-secondary">Camera Name</span>
+                    <span id="infoCameraName">ESP32-CAM Primary</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                    <span class="text-secondary">Connection Status</span>
+                    <span class="font-mono" id="infoCameraStatus">NOT_CONFIGURED</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                    <span class="text-secondary">IP Address</span>
+                    <span class="font-mono" id="infoCameraIp">10.100.150.230</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                    <span class="text-secondary">Homepage URL</span>
+                    <a href="http://10.100.150.230/" target="_blank" rel="noopener" class="font-mono text-truncate ms-3 text-info text-decoration-none" style="max-width: 180px;" id="infoHomepageUrl">http://10.100.150.230/</a>
+                </div>
+                <div class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                    <span class="text-secondary">Stream URL</span>
+                    <span class="font-mono text-truncate ms-3" style="max-width: 180px;" id="infoStreamUrl">http://10.100.150.230:81/stream</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-secondary">Last Seen</span>
+                    <span class="font-mono" id="infoLastSeen">Never</span>
+                </div>
+            </div>
+
+            <div class="alert alert-dark border border-secondary-subtle mt-4 mb-0 small">
+                <i class="bi bi-info-circle text-info me-1"></i>
+                When a valid stream URL is configured, the preview will load directly from your ESP32-CAM without modifying device firmware.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

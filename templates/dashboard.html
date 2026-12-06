@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Overview{% endblock %}
+{% block page_title %}Overview Dashboard{% endblock %}
+{% block page_subtitle %}System health, camera status, and real-time event summary{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Total Cameras</div>
+                    <div class="kpi-value" id="kpiTotalCameras">0</div>
+                </div>
+                <div class="kpi-icon kpi-icon-blue"><i class="bi bi-camera-video"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Online Cameras</div>
+                    <div class="kpi-value text-success" id="kpiOnlineCameras">0</div>
+                </div>
+                <div class="kpi-icon kpi-icon-green"><i class="bi bi-broadcast"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Offline Cameras</div>
+                    <div class="kpi-value text-danger" id="kpiOfflineCameras">0</div>
+                </div>
+                <div class="kpi-icon kpi-icon-red"><i class="bi bi-wifi-off"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-6 col-xl">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Detected Objects</div>
+                    <div class="kpi-value" id="kpiTotalDetections">0</div>
+                </div>
+                <div class="kpi-icon kpi-icon-blue"><i class="bi bi-cpu"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="kpi-label">Security Alerts</div>
+                    <div class="kpi-value text-danger" id="kpiSecurityAlerts">0</div>
+                </div>
+                <div class="kpi-icon kpi-icon-red"><i class="bi bi-shield-exclamation"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Camera Status Banner -->
+<div class="panel-card mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="kpi-icon kpi-icon-amber" id="overviewBannerIcon">
+                <i class="bi bi-exclamation-circle"></i>
+            </div>
+            <div>
+                <div class="fw-semibold" id="overviewCameraName">ESP32-CAM Primary (ESP32-CAM-01)</div>
+                <div class="small text-secondary" id="overviewCameraNote">
+                    Checking camera status...
+                </div>
+                <div class="d-flex flex-wrap gap-3 mt-1 small">
+                    <span>IP: <span class="font-mono text-info" id="overviewCameraIp">--</span></span>
+                    <span>Live Monitoring: <span class="font-mono" id="overviewLiveAvailability">Checking...</span></span>
+                    <span>AI Engine: <span class="font-mono text-warning" id="overviewAiStatus">AI Detection Not Configured</span></span>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="status-pill status-unconfigured" id="overviewCameraBadge">
+                <span class="status-dot"></span>
+                <span>CHECKING</span>
+            </span>
+            <a href="{{ url_for('dashboard.live_monitoring') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-camera-video me-1"></i>Live Feed
+            </a>
+            <a href="{{ url_for('dashboard.settings_page') }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-sliders me-1"></i>Configure
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Chart & Recent Activity -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="panel-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 mb-0 fw-semibold">Detection Analytics</h2>
+                    <div class="small text-secondary">Stored object detections over time</div>
+                </div>
+                <a href="{{ url_for('dashboard.analytics_page') }}" class="small text-decoration-none">View Analytics <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="chart-container">
+                <canvas id="overviewDetectionChart"></canvas>
+                <div id="overviewChartEmpty" class="chart-empty-overlay">
+                    <i class="bi bi-bar-chart fs-3 text-secondary mb-2"></i>
+                    <div class="fw-medium">No Detection Data Yet</div>
+                    <div class="small text-muted">Real detection counts will appear here once the ESP32-CAM sends events.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="panel-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 mb-0 fw-semibold">Recent Activity</h2>
+                    <div class="small text-secondary">Latest SQLite event log entries</div>
+                </div>
+                <a href="{{ url_for('dashboard.history_page') }}" class="small text-decoration-none">Full History <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div id="recentActivityContainer">
+                <div class="empty-state">
+                    <i class="bi bi-clock-history"></i>
+                    <div class="fw-medium">No recent activity</div>
+                    <div class="small text-muted">Events from your camera and AI pipeline will be listed here.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

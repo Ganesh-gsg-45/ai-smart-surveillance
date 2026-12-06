@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Event History{% endblock %}
+{% block page_title %}Event History{% endblock %}
+{% block page_subtitle %}Searchable audit log of stored SQLite surveillance events{% endblock %}
+
+{% block content %}
+<div class="panel-card mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="historySearchInput" class="form-label small text-secondary">Search</label>
+            <input type="text" id="historySearchInput" class="form-control form-control-sm form-control-dark" placeholder="Search object, details, or camera...">
+        </div>
+        <div class="col-md-3">
+            <label for="historyCategorySelect" class="form-label small text-secondary">Event Category</label>
+            <select id="historyCategorySelect" class="form-select form-select-sm form-select-dark">
+                <option value="ALL">All Categories</option>
+                <option value="DETECTION">DETECTION</option>
+                <option value="ALERT">ALERT</option>
+                <option value="CAMERA">CAMERA</option>
+                <option value="SYSTEM">SYSTEM</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="historyCameraInput" class="form-label small text-secondary">Camera ID</label>
+            <input type="text" id="historyCameraInput" class="form-control form-control-sm form-control-dark" placeholder="e.g. ESP32-CAM-01">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button id="applyHistoryFilterBtn" class="btn btn-sm btn-primary w-100" type="button">
+                <i class="bi bi-search me-1"></i>Search
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="panel-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 mb-0 fw-semibold">Stored Event Records</h2>
+        <span class="badge text-bg-secondary font-mono" id="historyCountBadge">0 events</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-dark-custom align-middle">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Event Category</th>
+                    <th>Object Detected</th>
+                    <th>Camera ID</th>
+                    <th>Details</th>
+                    <th>Evidence Image</th>
+                </tr>
+            </thead>
+            <tbody id="historyTableBody">
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="bi bi-journal-text"></i>
+                            <div class="fw-medium">No Event History Found</div>
+                            <div class="small text-muted">Only actual database records are displayed here.</div>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

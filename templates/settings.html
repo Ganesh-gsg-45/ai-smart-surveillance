@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}System Settings{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+{% block page_subtitle %}Camera configuration and dashboard monitoring preferences{% endblock %}
+
+{% block content %}
+<div id="settingsHardwareBanner" class="alert alert-secondary bg-opacity-10 border-secondary-subtle d-flex align-items-center justify-content-between gap-3 mb-4" role="alert">
+    <div class="d-flex align-items-center gap-3">
+        <i class="bi bi-wifi fs-5 text-info" id="settingsBannerIcon"></i>
+        <div class="small" id="settingsBannerText">
+            <strong>Hardware Integration:</strong> ESP32-CAM-01 configured for <span class="font-mono">10.100.150.230</span>. Click <strong>Test Connection</strong> to verify live reachability.
+        </div>
+    </div>
+    <span class="status-pill status-offline flex-shrink-0" id="cfgConnectionStatusPill">
+        <span class="status-dot"></span>
+        <span>DISCONNECTED</span>
+    </span>
+</div>
+
+<div class="row g-4">
+    <!-- Camera Configuration -->
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+                <h2 class="h6 fw-semibold mb-0">ESP32-CAM Configuration</h2>
+                <span class="badge text-bg-secondary font-mono">Wi-Fi</span>
+            </div>
+            <p class="small text-secondary mb-4">Manage ESP32-CAM network endpoints and verify live connectivity.</p>
+
+            <form id="cameraConfigForm" class="vstack gap-3">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label for="cfgCameraName" class="form-label small text-secondary">Camera Device Name</label>
+                        <input type="text" id="cfgCameraName" class="form-control form-control-dark" value="ESP32-CAM Primary" placeholder="ESP32-CAM Primary" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="cfgCameraId" class="form-label small text-secondary">Camera Device ID</label>
+                        <input type="text" id="cfgCameraId" class="form-control form-control-dark font-mono" value="ESP32-CAM-01" readonly>
+                    </div>
+                </div>
+                <div>
+                    <label for="cfgCameraIp" class="form-label small text-secondary">Camera IP Address</label>
+                    <input type="text" id="cfgCameraIp" class="form-control form-control-dark font-mono" value="10.100.150.230" placeholder="10.100.150.230">
+                </div>
+                <div>
+                    <label for="cfgHomepageUrl" class="form-label small text-secondary">Camera Homepage URL</label>
+                    <input type="text" id="cfgHomepageUrl" class="form-control form-control-dark font-mono" value="http://10.100.150.230/" placeholder="http://10.100.150.230/">
+                </div>
+                <div>
+                    <label for="cfgStreamUrl" class="form-label small text-secondary">MJPEG Stream URL</label>
+                    <input type="text" id="cfgStreamUrl" class="form-control form-control-dark font-mono" value="http://10.100.150.230:81/stream" placeholder="http://10.100.150.230:81/stream">
+                    <div class="form-text text-muted small">Clear IP, Homepage, and Stream URL to reset camera to NOT CONFIGURED.</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 pt-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>Save Configuration
+                    </button>
+                    <button type="button" id="testCameraConnectionBtn" class="btn btn-outline-info">
+                        <i class="bi bi-plug me-1"></i>Test Connection
+                    </button>
+                </div>
+                <div id="cameraTestResultBox" class="d-none small rounded p-3 border border-secondary-subtle bg-dark bg-opacity-50"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Monitoring Configuration -->
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <h2 class="h6 fw-semibold mb-1">Monitoring &amp; Dashboard Configuration</h2>
+            <p class="small text-secondary mb-4">Control dashboard polling interval and detection thresholds.</p>
+
+            <form id="monitoringSettingsForm" class="vstack gap-3">
+                <div>
+                    <label for="cfgRefreshInterval" class="form-label small text-secondary">Refresh Interval (seconds)</label>
+                    <input type="number" id="cfgRefreshInterval" class="form-control form-control-dark" min="1" max="300" value="5" required>
+                    <div class="form-text text-muted small">How often the dashboard polls backend APIs (1–300 seconds).</div>
+                </div>
+                <div>
+                    <label for="cfgDetectionThreshold" class="form-label small text-secondary">
+                        Detection Threshold: <span id="thresholdValueLabel" class="font-mono text-info">0.60</span>
+                    </label>
+                    <input type="range" id="cfgDetectionThreshold" class="form-range" min="0.05" max="1.00" step="0.05" value="0.60">
+                </div>
+                <div class="form-check form-switch mt-2">
+                    <input class="form-check-input" type="checkbox" id="cfgMonitoringEnabled" checked>
+                    <label class="form-check-label small" for="cfgMonitoringEnabled">Enable Dashboard Auto-Refresh</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="cfgRestrictedAreaAlerts">
+                    <label class="form-check-label small" for="cfgRestrictedAreaAlerts">Enable Restricted-Area Alert Flag (Backend)</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="cfgAlertNotifications" checked>
+                    <label class="form-check-label small" for="cfgAlertNotifications">Show Alert Notification Badges</label>
+                </div>
+                <div class="pt-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check2-circle me-1"></i>Save Monitoring Settings
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

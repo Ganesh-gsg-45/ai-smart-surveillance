@@ -1,0 +1,120 @@
+"""Dashboard page routes and overview/analytics/settings APIs."""
+
+from flask import Blueprint, jsonify, render_template, request
+
+from services.alert_service import get_alert_analytics, list_event_history
+from services.camera_service import (
+    get_camera_summary,
+    get_settings,
+    list_cameras,
+    update_settings,
+)
+from services.detection_service import get_ai_model_status, get_detection_analytics
+
+dashboard_bp = Blueprint("dashboard", __name__)
+
+
+@dashboard_bp.route("/")
+def overview():
+    return render_template("dashboard.html", active_page="overview")
+
+
+@dashboard_bp.route("/live")
+def live_monitoring():
+    return render_template("live_monitoring.html", active_page="live")
+
+
+@dashboard_bp.route("/detections")
+def detections_page():
+    return render_template("detections.html", active_page="detections")
+
+
+@dashboard_bp.route("/alerts")
+def alerts_page():
+    return render_template("alerts.html", active_page="alerts")
+
+
+@dashboard_bp.route("/history")
+def history_page():
+    return render_template("history.html", active_page="history")
+
+
+@dashboard_bp.route("/analytics")
+def analytics_page():
+    return render_template("analytics.html", active_page="analytics")
+
+
+@dashboard_bp.route("/settings")
+def settings_page():
+    return render_template("settings.html", active_page="settings")
+
+
+@dashboard_bp.route("/api/overview", methods=["GET"])
+def api_overview():
+    camera_summary = get_camera_summary()
+    detection_stats = get_detection_analytics()
+    alert_stats = get_alert_analytics()
+    recent_activity = list_event_history(limit=10)
+    settings = get_settings()
+
+    return jsonify(
+        {
+            "cameras": camera_summary,
+            "detections": {
+                "total": detection_stats["total_detections"],
+                "daily": detection_stats["daily_detections"],
+            },
+            "alerts": {
+                "total": alert_stats["total_alerts"],
+                "unacknowledged": alert_stats["unacknowledged_alerts"],
+                "critical": alert_stats["critical_alerts"],
+            },
+            "recent_activity": recent_activity,
+            "settings": settings,
+            "ai_status": get_ai_model_status(),
+        }
+    )
+
+
+@dashboard_bp.route("/api/analytics", methods=["GET"])
+def api_analytics():
+    detection_stats = get_detection_analytics()
+    alert_stats = get_alert_analytics()
+    return jsonify(
+        {
+            "daily_detections": detection_stats["daily_detections"],
+            "object_distribution": detection_stats["object_distribution"],
+            "alert_trends": alert_stats["alert_trends"],
+            "camera_activity": detection_stats["camera_activity"],
+        }
+    )
+
+
+@dashboard_bp.route("/api/settings", methods=["GET", "POST"])
+def api_settings():
+    summary = get_camera_summary()
+    hw_connected = summary.get("primary_status") == "ONLINE"
+
+    if request.method == "GET":
+        return jsonify(
+            {
+                "settings": get_settings(),
+                "cameras": list_cameras(),
+                "hardware_connected": hw_connected,
+            }
+        )
+
+    payload = request.get_json(silent=True) or {}
+    ok, message, settings = update_settings(payload)
+    status_code = 200 if ok else 400
+    return (
+        jsonify(
+            {
+                "success": ok,
+                "message": message,
+                "settings": settings,
+                "hardware_connected": hw_connected,
+            }
+        ),
+        status_code,
+    )

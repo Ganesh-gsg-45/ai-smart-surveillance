@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Surveillance Analytics{% endblock %}
+{% block page_subtitle %}Chart.js visualizations backed strictly by stored SQLite records{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <h2 class="h6 fw-semibold mb-1">Daily Detections</h2>
+            <p class="small text-secondary mb-3">Object detection volume grouped by date</p>
+            <div class="chart-container">
+                <canvas id="analyticsDailyChart"></canvas>
+                <div id="analyticsDailyEmpty" class="chart-empty-overlay">
+                    <i class="bi bi-graph-up fs-3 text-secondary mb-2"></i>
+                    <div class="fw-medium">No Daily Detection Data</div>
+                    <div class="small text-muted">Charts populate automatically when real detections are stored.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <h2 class="h6 fw-semibold mb-1">Object Distribution</h2>
+            <p class="small text-secondary mb-3">Breakdown by detected object class</p>
+            <div class="chart-container">
+                <canvas id="analyticsDistributionChart"></canvas>
+                <div id="analyticsDistributionEmpty" class="chart-empty-overlay">
+                    <i class="bi bi-pie-chart fs-3 text-secondary mb-2"></i>
+                    <div class="fw-medium">No Object Class Data</div>
+                    <div class="small text-muted">Distribution will appear once objects are classified.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <h2 class="h6 fw-semibold mb-1">Security Alerts</h2>
+            <p class="small text-secondary mb-3">Daily security alert frequency</p>
+            <div class="chart-container">
+                <canvas id="analyticsAlertsChart"></canvas>
+                <div id="analyticsAlertsEmpty" class="chart-empty-overlay">
+                    <i class="bi bi-shield-exclamation fs-3 text-secondary mb-2"></i>
+                    <div class="fw-medium">No Alert Trend Data</div>
+                    <div class="small text-muted">Alert trends appear when security alerts are logged.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="panel-card h-100">
+            <h2 class="h6 fw-semibold mb-1">Camera Activity</h2>
+            <p class="small text-secondary mb-3">Detections recorded per camera unit</p>
+            <div class="chart-container">
+                <canvas id="analyticsCameraChart"></canvas>
+                <div id="analyticsCameraEmpty" class="chart-empty-overlay">
+                    <i class="bi bi-camera-video fs-3 text-secondary mb-2"></i>
+                    <div class="fw-medium">No Camera Activity Data</div>
+                    <div class="small text-muted">Per-camera activity will appear once cameras report events.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
