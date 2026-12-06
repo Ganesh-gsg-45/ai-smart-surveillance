@@ -229,7 +229,8 @@
         if (!primary) return;
 
         let cam = primary;
-        if (probe && primary.is_configured) {
+        // Render camera details immediately; only run blocking probe when user clicks Refresh Stream
+        if (probe && primary.is_configured && document.activeElement?.id === "liveRefreshBtn") {
             const probed = await fetchJson(`/api/cameras/${encodeURIComponent(primary.camera_id)}/status?probe=1`);
             cam = probed.camera || primary;
         }
