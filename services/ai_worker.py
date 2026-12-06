@@ -259,15 +259,19 @@ def get_ai_worker_status() -> dict[str, Any]:
 
 
 def generate_mjpeg_frames() -> Generator[bytes, None, None]:
-    """Yield multipart MJPEG frames for Flask Response."""
+    """Yield multipart MJPEG frames for Flask Response, exiting if stream is offline."""
     start_ai_worker()
+    idle_since = time.time()
     while True:
         frame = _worker.get_latest_jpeg()
         if frame:
+            idle_since = time.time()
             yield (
                 b"--frame\r\n"
                 b"Content-Type: image/jpeg\r\n\r\n" + frame + b"\r\n"
             )
             time.sleep(0.06)
         else:
+            if time.time() - idle_since > 4.0:
+                break
             time.sleep(0.2)
