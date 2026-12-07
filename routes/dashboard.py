@@ -9,7 +9,8 @@ from services.camera_service import (
     list_cameras,
     update_settings,
 )
-from services.detection_service import get_ai_model_status, get_detection_analytics
+from services.detection_service import get_ai_model_status, get_detection_analytics, list_detections
+from services.gateway_service import get_gateway_summary
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -55,14 +56,32 @@ def api_overview():
     detection_stats = get_detection_analytics()
     alert_stats = get_alert_analytics()
     recent_activity = list_event_history(limit=10)
+    recent_detections = list_detections(limit=5)
     settings = get_settings()
+    gateway_summary = get_gateway_summary()
+
+    # Prefer live remote gateway AI status if a gateway is paired
+    ai_status = get_ai_model_status()
+    pg = gateway_summary.get("primary_gateway")
+    if pg:
+        gw_ai = pg.get("ai_status") or "AI Detection Not Configured"
+        ai_status = {
+            "configured": gw_ai != "AI Detection Not Configured",
+            "model_loaded": gw_ai not in {"AI Detection Not Configured", "AI Model Error", ""},
+            "model_name": pg.get("ai_model") or None,
+            "stream_connected": gateway_summary["frame_available"],
+            "status_label": gw_ai,
+            "message": f"Reported by gateway {pg['device_id']} ({pg['status']}).",
+        }
 
     return jsonify(
         {
             "cameras": camera_summary,
+            "gateway": gateway_summary,
             "detections": {
                 "total": detection_stats["total_detections"],
                 "daily": detection_stats["daily_detections"],
+                "recent": recent_detections,
             },
             "alerts": {
                 "total": alert_stats["total_alerts"],
@@ -71,7 +90,7 @@ def api_overview():
             },
             "recent_activity": recent_activity,
             "settings": settings,
-            "ai_status": get_ai_model_status(),
+            "ai_status": ai_status,
         }
     )
 

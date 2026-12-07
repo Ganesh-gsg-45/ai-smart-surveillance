@@ -7,6 +7,7 @@ from database.database import init_db
 from routes.camera import camera_bp
 from routes.dashboard import dashboard_bp
 from routes.events import events_bp
+from routes.gateway import gateway_bp
 
 
 def create_app(config_object=Config) -> Flask:
@@ -19,11 +20,7 @@ def create_app(config_object=Config) -> Flask:
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(camera_bp)
     app.register_blueprint(events_bp)
-
-    if not app.config.get("TESTING"):
-        from services.ai_worker import start_ai_worker
-
-        start_ai_worker()
+    app.register_blueprint(gateway_bp)
 
     return app
 

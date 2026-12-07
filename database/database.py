@@ -84,6 +84,22 @@ def init_db(db_path: str | None = None) -> None:
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS gateways (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                device_id TEXT UNIQUE NOT NULL,
+                camera_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                token_hash TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'OFFLINE',
+                ai_status TEXT NOT NULL DEFAULT 'AI Detection Not Configured',
+                ai_model TEXT NOT NULL DEFAULT '',
+                last_heartbeat TEXT,
+                last_frame_at TEXT,
+                revoked INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
             CREATE INDEX IF NOT EXISTS idx_detections_detected_at
                 ON detections (detected_at DESC);
             CREATE INDEX IF NOT EXISTS idx_alerts_created_at

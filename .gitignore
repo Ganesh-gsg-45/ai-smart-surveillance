@@ -1,4 +1,6 @@
 venv/
+pc_gateway/venv/
+pc_gateway/gateway_config.json
 __pycache__/
 *.py[cod]
 instance/*.db

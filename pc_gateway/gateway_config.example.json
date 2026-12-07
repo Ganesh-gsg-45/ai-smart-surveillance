@@ -1,0 +1,13 @@
+{
+  "camera_id": "ESP32-CAM-01",
+  "camera_ip": "",
+  "stream_url": "",
+  "cloud_url": "https://ai-smart-surveillance.onrender.com",
+  "gateway_token": "",
+  "model_type": "opencv_mog2",
+  "model_path": "",
+  "confidence_threshold": 0.60,
+  "frame_upload_interval": 1.0,
+  "heartbeat_interval": 5.0,
+  "restricted_area_alerts": false
+}

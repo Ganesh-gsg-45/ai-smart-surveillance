@@ -103,5 +103,56 @@
             </form>
         </div>
     </div>
+
+    <!-- Remote PC Gateway Pairing -->
+    <div class="col-12">
+        <div class="panel-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <h2 class="h6 fw-semibold mb-1">Remote PC Gateway Pairing</h2>
+                    <p class="small text-secondary mb-0">Pair a remote PC on the same Wi-Fi as your ESP32-CAM to run local AI detection and upload frames over HTTPS (no Cloudflare Tunnel needed).</p>
+                </div>
+                <span class="badge text-bg-info font-mono">HTTPS Bearer Auth</span>
+            </div>
+
+            <div class="row g-3 align-items-end mb-3">
+                <div class="col-md-5">
+                    <label for="gwNameInput" class="form-label small text-secondary">Gateway Device Name</label>
+                    <input type="text" id="gwNameInput" class="form-control form-control-dark" value="Remote PC Gateway" placeholder="e.g. Lab PC Gateway">
+                </div>
+                <div class="col-md-4">
+                    <label for="gwCameraIdInput" class="form-label small text-secondary">Target Camera ID</label>
+                    <input type="text" id="gwCameraIdInput" class="form-control form-control-dark font-mono" value="ESP32-CAM-01">
+                </div>
+                <div class="col-md-3">
+                    <button type="button" id="registerGatewayBtn" class="btn btn-primary w-100">
+                        <i class="bi bi-key me-1"></i>Generate Pairing Token
+                    </button>
+                </div>
+            </div>
+
+            <div id="gwTokenResultBox" class="d-none alert alert-info bg-opacity-10 border-info-subtle small mb-3"></div>
+
+            <div class="table-responsive">
+                <table class="table table-dark-custom align-middle">
+                    <thead>
+                        <tr>
+                            <th>Device ID</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>AI Engine</th>
+                            <th>Last Frame</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pairedGatewaysBody">
+                        <tr>
+                            <td colspan="6" class="text-center text-secondary small py-3">No remote gateways paired yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}

@@ -13,6 +13,7 @@ from services.detection_service import (
     list_detections,
     record_detection,
 )
+from services.gateway_service import get_gateway_summary
 
 events_bp = Blueprint("events", __name__)
 
@@ -28,11 +29,24 @@ def api_detections():
             object_class=object_class,
             limit=limit,
         )
+        ai_status = get_ai_model_status()
+        gw_summary = get_gateway_summary()
+        pg = gw_summary.get("primary_gateway")
+        if pg:
+            gw_ai = pg.get("ai_status") or "AI Detection Not Configured"
+            ai_status = {
+                "configured": gw_ai != "AI Detection Not Configured",
+                "model_loaded": gw_ai not in {"AI Detection Not Configured", "AI Model Error", ""},
+                "model_name": pg.get("ai_model") or None,
+                "stream_connected": gw_summary["frame_available"],
+                "status_label": gw_ai,
+                "message": f"Reported by gateway {pg['device_id']} ({pg['status']}).",
+            }
         return jsonify(
             {
                 "detections": items,
                 "count": len(items),
-                "ai_status": get_ai_model_status(),
+                "ai_status": ai_status,
             }
         )
 

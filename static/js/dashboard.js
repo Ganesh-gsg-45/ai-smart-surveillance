@@ -137,8 +137,16 @@
         const noteEl = document.getElementById("overviewCameraNote");
         const iconEl = document.getElementById("overviewBannerIcon");
         const ipEl = document.getElementById("overviewCameraIp");
+        const gwStatusEl = document.getElementById("overviewGatewayStatus");
         const liveAvailEl = document.getElementById("overviewLiveAvailability");
         const aiStatusEl = document.getElementById("overviewAiStatus");
+
+        if (gwStatusEl && data.gateway) {
+            const gws = data.gateway.gateway_status || "NOT_PAIRED";
+            gwStatusEl.textContent = gws;
+            gwStatusEl.className =
+                gws === "ONLINE" ? "font-mono text-success" : gws === "OFFLINE" ? "font-mono text-danger" : "font-mono text-secondary";
+        }
 
         if (aiStatusEl && data.ai_status) {
             aiStatusEl.textContent = data.ai_status.status_label || "AI Detection Not Configured";
@@ -219,18 +227,36 @@
     // ------------------------------------------------------------------
     // Page 2: Live Monitoring
     // ------------------------------------------------------------------
+    let gatewayFrameTimer = null;
+
+    function stopGatewayFramePolling() {
+        if (gatewayFrameTimer) {
+            clearInterval(gatewayFrameTimer);
+            gatewayFrameTimer = null;
+        }
+    }
+
     async function loadLiveMonitoring(probe = false) {
         const viewport = document.getElementById("cameraViewport");
         if (!viewport) return;
 
-        const listData = await fetchJson("/api/cameras");
+        const [listData, gwData] = await Promise.all([
+            fetchJson("/api/cameras"),
+            fetchJson("/api/gateways").catch(() => ({ summary: { paired_count: 0, gateway_status: "NOT_PAIRED" } })),
+        ]);
         const cameras = listData.cameras || [];
         const primary = cameras[0];
         if (!primary) return;
 
+        const gwSummary = gwData.summary || {};
+        const gwStatusEl = document.getElementById("infoGatewayStatus");
+        const lastFrameEl = document.getElementById("infoLastFrameAt");
+        if (gwStatusEl) gwStatusEl.textContent = gwSummary.gateway_status || "NOT_PAIRED";
+        if (lastFrameEl) lastFrameEl.textContent = gwSummary.last_frame_at || "Never";
+
         let cam = primary;
         // Render camera details immediately; only run blocking probe when user clicks Refresh Stream
-        if (probe && primary.is_configured && document.activeElement?.id === "liveRefreshBtn") {
+        if (probe && primary.is_configured && document.activeElement?.id === "liveRefreshBtn" && !gwSummary.paired_count) {
             const probed = await fetchJson(`/api/cameras/${encodeURIComponent(primary.camera_id)}/status?probe=1`);
             cam = probed.camera || primary;
         }
@@ -266,7 +292,41 @@
         const pTitle = document.getElementById("placeholderTitle");
         const pSub = document.getElementById("placeholderSubtitle");
 
-        if (!cam.is_configured) {
+        if (gwSummary.paired_count > 0) {
+            const frameUrlBase = `/api/cameras/${encodeURIComponent(cam.camera_id)}/latest.jpg`;
+            const refreshRelayFrame = () => {
+                img.src = `${frameUrlBase}?t=${Date.now()}`;
+            };
+
+            img.onerror = () => {
+                img.classList.add("d-none");
+                placeholder.classList.remove("d-none");
+                hudState.textContent = "GATEWAY: OFFLINE";
+                pTitle.textContent = "Waiting for remote PC gateway frames...";
+                pSub.textContent = "Run pc_gateway on the PC connected to the ESP32-CAM Wi-Fi network to upload live frames.";
+                applyStatusPill(document.getElementById("liveStatusPill"), "OFFLINE");
+                applyStatusPill(document.getElementById("globalCameraStatus"), "OFFLINE");
+                const infoStatus = document.getElementById("infoCameraStatus");
+                if (infoStatus) infoStatus.textContent = "Disconnected";
+            };
+            img.onload = () => {
+                placeholder.classList.add("d-none");
+                img.classList.remove("d-none");
+                hudState.textContent = "GATEWAY: LIVE";
+                applyStatusPill(document.getElementById("liveStatusPill"), "ONLINE");
+                applyStatusPill(document.getElementById("globalCameraStatus"), "ONLINE");
+                const infoStatus = document.getElementById("infoCameraStatus");
+                if (infoStatus) infoStatus.textContent = "Connected (Gateway)";
+                if (lastFrameEl) lastFrameEl.textContent = new Date().toISOString();
+            };
+
+            hudState.textContent = "GATEWAY: CONNECTING";
+            pTitle.textContent = "Connecting to remote PC gateway relay...";
+            pSub.textContent = "Fetching latest JPEG frame from paired gateway.";
+            refreshRelayFrame();
+            stopGatewayFramePolling();
+            gatewayFrameTimer = setInterval(refreshRelayFrame, 1000);
+        } else if (!cam.is_configured) {
             img.classList.add("d-none");
             img.removeAttribute("src");
             placeholder.classList.remove("d-none");
@@ -617,7 +677,59 @@
         document.getElementById("cfgRestrictedAreaAlerts").checked = cfg.restricted_area_alerts === "true";
         document.getElementById("cfgAlertNotifications").checked = cfg.alert_notifications !== "false";
 
+        await loadGatewaysTable();
         await refreshGlobalStatus();
+    }
+
+    async function loadGatewaysTable() {
+        const tbody = document.getElementById("pairedGatewaysBody");
+        if (!tbody) return;
+        try {
+            const data = await fetchJson("/api/gateways");
+            const items = data.gateways || [];
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary small py-3">No remote gateways paired yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = items
+                .map((g) => {
+                    const statusBadge =
+                        g.revoked
+                            ? '<span class="badge text-bg-secondary">REVOKED</span>'
+                            : g.status === "ONLINE"
+                            ? '<span class="badge text-bg-success">ONLINE</span>'
+                            : '<span class="badge text-bg-danger">OFFLINE</span>';
+                    const actionBtn = g.revoked
+                        ? '<span class="small text-muted">Revoked</span>'
+                        : `<button class="btn btn-sm btn-outline-danger revoke-gw-btn" data-id="${escapeHtml(g.device_id)}">Revoke</button>`;
+                    return `
+                        <tr>
+                            <td class="font-mono">${escapeHtml(g.device_id)}</td>
+                            <td>${escapeHtml(g.name)}</td>
+                            <td>${statusBadge}</td>
+                            <td class="small">${escapeHtml(g.ai_status || "AI Detection Not Configured")}</td>
+                            <td class="font-mono small">${escapeHtml(g.last_frame_at || "Never")}</td>
+                            <td class="text-end">${actionBtn}</td>
+                        </tr>`;
+                })
+                .join("");
+
+            tbody.querySelectorAll(".revoke-gw-btn").forEach((btn) => {
+                btn.addEventListener("click", async () => {
+                    try {
+                        const res = await fetchJson(`/api/gateways/${encodeURIComponent(btn.dataset.id)}/revoke`, {
+                            method: "POST",
+                        });
+                        showToast(res.message);
+                        await loadGatewaysTable();
+                    } catch (err) {
+                        showToast(err.message);
+                    }
+                });
+            });
+        } catch (err) {
+            console.error("Failed to load gateways:", err);
+        }
     }
 
     function initSettingsForms() {
@@ -697,6 +809,39 @@
                 } finally {
                     testBtn.disabled = false;
                     testBtn.innerHTML = '<i class="bi bi-plug me-1"></i>Test Connection';
+                }
+            });
+        }
+
+        const regGwBtn = document.getElementById("registerGatewayBtn");
+        if (regGwBtn) {
+            regGwBtn.addEventListener("click", async () => {
+                const name = document.getElementById("gwNameInput")?.value.trim() || "Remote PC Gateway";
+                const cameraId = document.getElementById("gwCameraIdInput")?.value.trim() || "ESP32-CAM-01";
+                const box = document.getElementById("gwTokenResultBox");
+                try {
+                    const res = await fetchJson("/api/gateways/register", {
+                        method: "POST",
+                        body: JSON.stringify({ name, camera_id: cameraId }),
+                    });
+                    const gw = res.gateway || {};
+                    if (box) {
+                        box.classList.remove("d-none");
+                        box.innerHTML = `
+                            <div class="fw-semibold text-info mb-1">Gateway Paired: ${escapeHtml(gw.device_id)}</div>
+                            <div class="mb-2">Copy this token into <code>pc_gateway/gateway_config.json</code> (shown once, never stored in browser):</div>
+                            <pre class="p-2 rounded bg-dark text-light font-mono mb-0" style="white-space: pre-wrap;">{
+  "camera_id": "${escapeHtml(gw.camera_id)}",
+  "camera_ip": "&lt;ESP32_CAM_LOCAL_IP&gt;",
+  "cloud_url": "${escapeHtml(window.location.origin)}",
+  "gateway_token": "${escapeHtml(gw.token)}",
+  "model_type": "opencv_mog2"
+}</pre>`;
+                    }
+                    showToast("Gateway token generated.");
+                    await loadGatewaysTable();
+                } catch (err) {
+                    showToast(err.message);
                 }
             });
         }
