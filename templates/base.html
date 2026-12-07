@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}AI Smart Surveillance{% endblock %} | Edge AI &amp; IoT</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,19 +60,31 @@
                 <span>Analytics</span>
             </a>
 
+            {% if session.get('role') == 'ADMIN' %}
             <div class="nav-section-label mt-3">System</div>
             <a href="{{ url_for('dashboard.settings_page') }}" class="sidebar-link {% if active_page == 'settings' %}active{% endif %}">
                 <i class="bi bi-sliders"></i>
                 <span>System Settings</span>
             </a>
+            {% endif %}
         </nav>
 
         <div class="sidebar-footer">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+                <span>User</span>
+                <span class="font-mono text-info">{{ session.get('username', '') }} ({{ session.get('role', '') }})</span>
+            </div>
             <div class="d-flex align-items-center justify-content-between">
                 <span>Hardware</span>
                 <span class="font-mono text-warning">ESP32-CAM</span>
             </div>
             <div class="mt-1 text-truncate" id="sidebarLastSync">Last sync: --</div>
+            <form method="POST" action="{{ url_for('auth.logout') }}" class="mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary w-100">
+                    <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+                </button>
+            </form>
         </div>
     </aside>
 

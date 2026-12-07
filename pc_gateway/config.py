@@ -27,6 +27,9 @@ class GatewayConfig:
     detection_cooldown: float = 5.0
     restricted_area_alerts: bool = False
     jpeg_quality: int = 78
+    allow_insecure_http: bool = False
+    event_queue_file: str = os.path.join(BASE_DIR, "event_queue.json")
+    max_event_queue_size: int = 100
 
 
 def load_config(config_path: str = DEFAULT_CONFIG_FILE) -> GatewayConfig:
@@ -69,4 +72,15 @@ def load_config(config_path: str = DEFAULT_CONFIG_FILE) -> GatewayConfig:
         ).lower()
         in {"true", "1", "yes"},
         jpeg_quality=int(os.environ.get("JPEG_QUALITY", file_data.get("jpeg_quality", 78))),
+        allow_insecure_http=str(
+            os.environ.get("ALLOW_INSECURE_HTTP", file_data.get("allow_insecure_http", False))
+        ).lower()
+        in {"true", "1", "yes"},
+        event_queue_file=os.environ.get(
+            "EVENT_QUEUE_FILE",
+            file_data.get("event_queue_file", os.path.join(BASE_DIR, "event_queue.json")),
+        ).strip(),
+        max_event_queue_size=int(
+            os.environ.get("MAX_EVENT_QUEUE_SIZE", file_data.get("max_event_queue_size", 100))
+        ),
     )

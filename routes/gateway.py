@@ -7,6 +7,11 @@ from flask import Blueprint, Response, g, jsonify, request
 
 from config import Config
 from services.alert_service import create_alert
+from services.auth_service import (
+    check_rate_limit,
+    rate_limit_exceeded_response,
+    roles_required,
+)
 from services.detection_service import record_detection
 from services.gateway_service import (
     get_gateway_summary,
@@ -44,6 +49,7 @@ def require_gateway_auth(fn: Callable[..., Any]) -> Callable[..., Any]:
 # Dashboard Device Pairing & Management
 # ------------------------------------------------------------------
 @gateway_bp.route("/api/gateways", methods=["GET"])
+@roles_required("ADMIN")
 def api_list_gateways():
     return jsonify(
         {
@@ -54,7 +60,12 @@ def api_list_gateways():
 
 
 @gateway_bp.route("/api/gateways/register", methods=["POST"])
+@roles_required("ADMIN")
 def api_register_gateway():
+    client_ip = request.remote_addr or "unknown"
+    if not check_rate_limit(f"pair:{client_ip}", max_requests=10, window_seconds=60):
+        return rate_limit_exceeded_response()
+
     payload = request.get_json(silent=True) or {}
     name = payload.get("name", "Remote PC Gateway")
     camera_id = payload.get("camera_id", Config.DEFAULT_CAMERA_ID)
@@ -64,6 +75,7 @@ def api_register_gateway():
 
 
 @gateway_bp.route("/api/gateways/<device_id>/revoke", methods=["POST"])
+@roles_required("ADMIN")
 def api_revoke_gateway(device_id: str):
     ok, message = revoke_gateway(device_id)
     return jsonify({"success": ok, "message": message}), (200 if ok else 404)
@@ -96,6 +108,9 @@ def api_gateway_heartbeat():
 @require_gateway_auth
 def api_gateway_frame():
     gw = g.gateway
+    if not check_rate_limit(f"frame:{gw['device_id']}", max_requests=180, window_seconds=60):
+        return rate_limit_exceeded_response()
+
     camera_id = gw["camera_id"]
     ai_status = ""
     ai_model = ""
@@ -170,6 +185,7 @@ def api_gateway_events():
 # Dashboard Remote Frame Relay Retrieval
 # ------------------------------------------------------------------
 @gateway_bp.route("/api/cameras/<camera_id>/latest.jpg", methods=["GET"])
+@roles_required("ADMIN", "VIEWER")
 def api_camera_latest_frame(camera_id: str):
     """Serve latest JPEG frame uploaded by the remote PC gateway."""
     frame_bytes, meta = get_latest_gateway_frame(camera_id)

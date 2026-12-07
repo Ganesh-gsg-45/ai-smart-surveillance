@@ -4,6 +4,8 @@ import os
 import sqlite3
 from datetime import datetime, timezone
 
+from werkzeug.security import generate_password_hash
+
 from config import Config
 
 
@@ -81,6 +83,15 @@ def init_db(db_path: str | None = None) -> None:
                 object_detected TEXT NOT NULL DEFAULT '',
                 details TEXT NOT NULL DEFAULT '',
                 evidence_image TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'VIEWER',
+                is_active INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL
             );
 
@@ -183,6 +194,21 @@ def init_db(db_path: str | None = None) -> None:
                 VALUES (?, ?, ?)
                 """,
                 (key, value, now),
+            )
+
+        # Seed default admin user only if users table is empty
+        existing_users = cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        if existing_users == 0:
+            cursor.execute(
+                """
+                INSERT INTO users (username, password_hash, role, is_active, created_at)
+                VALUES (?, ?, 'ADMIN', 1, ?)
+                """,
+                (
+                    Config.ADMIN_USERNAME,
+                    generate_password_hash(Config.ADMIN_PASSWORD),
+                    now,
+                ),
             )
 
         conn.commit()

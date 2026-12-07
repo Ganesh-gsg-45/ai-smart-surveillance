@@ -10,3 +10,9 @@ services:
         value: 3.12.6
       - key: SURVEILLANCE_SECRET_KEY
         generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      # Set ADMIN_USERNAME and ADMIN_PASSWORD in Render Dashboard -> Environment.
+      # For persistent storage across deploys/restarts (requires paid disk or managed DB):
+      # Option A (Recommended): Attach Render Managed PostgreSQL and set DATABASE_URL.
+      # Option B (SQLite Disk): Mount a Render Disk at /var/data and set SURVEILLANCE_DB_PATH=/var/data/surveillance.db.

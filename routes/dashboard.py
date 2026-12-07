@@ -3,6 +3,7 @@
 from flask import Blueprint, jsonify, render_template, request
 
 from services.alert_service import get_alert_analytics, list_event_history
+from services.auth_service import login_required, roles_required
 from services.camera_service import (
     get_camera_summary,
     get_settings,
@@ -16,41 +17,49 @@ dashboard_bp = Blueprint("dashboard", __name__)
 
 
 @dashboard_bp.route("/")
+@login_required
 def overview():
     return render_template("dashboard.html", active_page="overview")
 
 
 @dashboard_bp.route("/live")
+@login_required
 def live_monitoring():
     return render_template("live_monitoring.html", active_page="live")
 
 
 @dashboard_bp.route("/detections")
+@login_required
 def detections_page():
     return render_template("detections.html", active_page="detections")
 
 
 @dashboard_bp.route("/alerts")
+@login_required
 def alerts_page():
     return render_template("alerts.html", active_page="alerts")
 
 
 @dashboard_bp.route("/history")
+@login_required
 def history_page():
     return render_template("history.html", active_page="history")
 
 
 @dashboard_bp.route("/analytics")
+@login_required
 def analytics_page():
     return render_template("analytics.html", active_page="analytics")
 
 
 @dashboard_bp.route("/settings")
+@roles_required("ADMIN")
 def settings_page():
     return render_template("settings.html", active_page="settings")
 
 
 @dashboard_bp.route("/api/overview", methods=["GET"])
+@roles_required("ADMIN", "VIEWER")
 def api_overview():
     camera_summary = get_camera_summary()
     detection_stats = get_detection_analytics()
@@ -96,6 +105,7 @@ def api_overview():
 
 
 @dashboard_bp.route("/api/analytics", methods=["GET"])
+@roles_required("ADMIN", "VIEWER")
 def api_analytics():
     detection_stats = get_detection_analytics()
     alert_stats = get_alert_analytics()
@@ -110,6 +120,7 @@ def api_analytics():
 
 
 @dashboard_bp.route("/api/settings", methods=["GET", "POST"])
+@roles_required("ADMIN")
 def api_settings():
     summary = get_camera_summary()
     hw_connected = summary.get("primary_status") == "ONLINE"

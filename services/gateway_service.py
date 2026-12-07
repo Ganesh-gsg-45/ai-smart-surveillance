@@ -23,10 +23,23 @@ def _hash_token(token: str) -> str:
 
 
 def is_valid_jpeg(data: bytes) -> bool:
-    """Validate JPEG SOI/EOI markers and size bounds."""
+    """Validate JPEG SOI/EOI markers, size bounds, and decoded image dimensions."""
     if not data or len(data) > MAX_FRAME_BYTES:
         return False
-    return data.startswith(b"\xff\xd8") and data.rstrip(b"\x00").endswith(b"\xff\xd9")
+    if not (data.startswith(b"\xff\xd8") and data.rstrip(b"\x00").endswith(b"\xff\xd9")):
+        return False
+    try:
+        import cv2
+        import numpy as np
+
+        arr = np.frombuffer(data, dtype=np.uint8)
+        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if img is None:
+            return False
+        height, width = img.shape[:2]
+        return 16 <= width <= 4096 and 16 <= height <= 4096
+    except Exception:
+        return False
 
 
 def register_gateway(

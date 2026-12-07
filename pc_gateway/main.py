@@ -54,7 +54,13 @@ def main() -> int:
         print(f"[AI] Note: {detector.error_message}")
 
     camera = CameraClient(cfg.stream_url)
-    cloud = CloudClient(cfg.cloud_url, cfg.gateway_token)
+    cloud = CloudClient(
+        cfg.cloud_url,
+        cfg.gateway_token,
+        allow_insecure_http=cfg.allow_insecure_http,
+        queue_file=cfg.event_queue_file,
+        max_queue_size=cfg.max_event_queue_size,
+    )
 
     last_heartbeat = 0.0
     last_frame_upload = 0.0
