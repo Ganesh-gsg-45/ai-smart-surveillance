@@ -61,8 +61,15 @@ def api_overview():
     settings = get_settings()
     gateway_summary = get_gateway_summary()
 
-    # Prefer live remote gateway AI status if a gateway is paired
-    ai_status = get_ai_model_status()
+    # Report PC-gateway AI status (do not invoke cloud YOLO ONNX)
+    ai_status = {
+        "configured": False,
+        "model_loaded": False,
+        "model_name": None,
+        "stream_connected": False,
+        "status_label": "AI Detection Not Configured",
+        "message": "Waiting for paired PC gateway to report AI status.",
+    }
     pg = gateway_summary.get("primary_gateway")
     if pg:
         gw_ai = pg.get("ai_status") or "AI Detection Not Configured"

@@ -837,7 +837,7 @@
         const regGwBtn = document.getElementById("registerGatewayBtn");
         if (regGwBtn) {
             regGwBtn.addEventListener("click", async () => {
-                const name = document.getElementById("gwNameInput")?.value.trim() || "ESP32-CAM Direct";
+                const name = document.getElementById("gwNameInput")?.value.trim() || "Remote PC Gateway";
                 const cameraId = document.getElementById("gwCameraIdInput")?.value.trim() || "ESP32-CAM-01";
                 const box = document.getElementById("gwTokenResultBox");
                 try {
@@ -849,13 +849,17 @@
                     if (box) {
                         box.classList.remove("d-none");
                         box.innerHTML = `
-                            <div class="fw-semibold text-info mb-1">Device Paired: ${escapeHtml(gw.device_id)}</div>
-                            <div class="mb-2">Paste this into <code>firmware/esp32_cam_cloud_uploader/secrets.h</code> (shown once, never stored in browser):</div>
-                            <pre class="p-2 rounded bg-dark text-light font-mono mb-0" style="white-space: pre-wrap;">#define CAMERA_ID "${escapeHtml(gw.camera_id)}"
-#define CLOUD_UPLOAD_URL "${escapeHtml(window.location.origin)}/api/esp32/frame"
-#define DEVICE_TOKEN "${escapeHtml(gw.token)}"</pre>`;
+                            <div class="fw-semibold text-info mb-1">Gateway Paired: ${escapeHtml(gw.device_id)}</div>
+                            <div class="mb-2">Copy this into <code>pc_gateway/gateway_config.json</code> (shown once, never stored in browser):</div>
+                            <pre class="p-2 rounded bg-dark text-light font-mono mb-0" style="white-space: pre-wrap;">{
+  "camera_id": "${escapeHtml(gw.camera_id)}",
+  "camera_ip": "&lt;ESP32_CAM_LOCAL_IP&gt;",
+  "cloud_url": "${escapeHtml(window.location.origin)}",
+  "gateway_token": "${escapeHtml(gw.token)}",
+  "model_type": "opencv_mog2"
+}</pre>`;
                     }
-                    showToast("Device pairing token generated.");
+                    showToast("Gateway pairing token generated.");
                     await loadGatewaysTable();
                 } catch (err) {
                     showToast(err.message);
