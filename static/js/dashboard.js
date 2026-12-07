@@ -282,6 +282,8 @@
             pSub.textContent = "Camera IP is saved, but no stream URL is set. Add the ESP32-CAM stream URL in System Settings.";
         } else {
             hudState.textContent = "STREAM: CONNECTING";
+            pTitle.textContent = "Connecting to ESP32-CAM stream...";
+            pSub.textContent = `Attempting to load ${cam.stream_url}`;
             img.onerror = () => {
                 img.classList.add("d-none");
                 placeholder.classList.remove("d-none");
