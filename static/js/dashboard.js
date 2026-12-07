@@ -44,27 +44,11 @@
         }
     }
 
-    function getCsrfToken() {
-        return document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
-    }
-
     async function fetchJson(url, options = {}) {
-        const method = (options.method || "GET").toUpperCase();
-        const headers = {
-            "Content-Type": "application/json",
-            ...(options.headers || {}),
-        };
-        if (["POST", "PUT", "DELETE", "PATCH"].includes(method)) {
-            headers["X-CSRFToken"] = getCsrfToken();
-        }
         const res = await fetch(url, {
+            headers: { "Content-Type": "application/json" },
             ...options,
-            headers,
         });
-        if (res.status === 401) {
-            window.location.href = "/login";
-            throw new Error("Authentication required.");
-        }
         const data = await res.json();
         if (!res.ok) {
             throw new Error(data.message || data.error || `Request failed (${res.status})`);

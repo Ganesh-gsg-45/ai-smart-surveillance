@@ -8,7 +8,6 @@ from services.alert_service import (
     list_alerts,
     list_event_history,
 )
-from services.auth_service import roles_required
 from services.detection_service import (
     get_ai_model_status,
     list_detections,
@@ -20,7 +19,6 @@ events_bp = Blueprint("events", __name__)
 
 
 @events_bp.route("/api/detections", methods=["GET", "POST"])
-@roles_required("ADMIN", "VIEWER")
 def api_detections():
     if request.method == "GET":
         camera_id = request.args.get("camera_id")
@@ -52,10 +50,6 @@ def api_detections():
             }
         )
 
-    from flask import session
-    if str(session.get("role", "")).upper() != "ADMIN":
-        return jsonify({"error": "Administrator privileges required."}), 403
-
     payload = request.get_json(silent=True) or {}
     ok, message, item = record_detection(payload)
     status_code = 201 if ok else 400
@@ -63,7 +57,6 @@ def api_detections():
 
 
 @events_bp.route("/api/alerts", methods=["GET", "POST"])
-@roles_required("ADMIN", "VIEWER")
 def api_alerts():
     if request.method == "GET":
         severity = request.args.get("severity")
@@ -76,10 +69,6 @@ def api_alerts():
         )
         return jsonify({"alerts": items, "count": len(items)})
 
-    from flask import session
-    if str(session.get("role", "")).upper() != "ADMIN":
-        return jsonify({"error": "Administrator privileges required."}), 403
-
     payload = request.get_json(silent=True) or {}
     ok, message, item = create_alert(payload)
     status_code = 201 if ok else 400
@@ -87,7 +76,6 @@ def api_alerts():
 
 
 @events_bp.route("/api/alerts/<int:alert_id>/acknowledge", methods=["POST"])
-@roles_required("ADMIN")
 def api_acknowledge_alert(alert_id: int):
     ok, message, item = acknowledge_alert(alert_id)
     status_code = 200 if ok else 404
@@ -95,7 +83,6 @@ def api_acknowledge_alert(alert_id: int):
 
 
 @events_bp.route("/api/history", methods=["GET"])
-@roles_required("ADMIN", "VIEWER")
 def api_history():
     category = request.args.get("category")
     camera_id = request.args.get("camera_id")
