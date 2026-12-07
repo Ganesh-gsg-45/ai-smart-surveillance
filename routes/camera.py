@@ -4,6 +4,7 @@ from flask import Blueprint, Response, jsonify, request
 
 from config import Config
 from services.ai_worker import generate_mjpeg_frames
+from services.auth_service import require_admin_key
 from services.camera_service import (
     get_camera_summary,
     list_cameras,
@@ -35,6 +36,7 @@ def api_camera_status(camera_id: str):
 
 
 @camera_bp.route("/api/cameras/config", methods=["POST"])
+@require_admin_key
 def api_camera_config():
     payload = request.get_json(silent=True) or {}
     camera_id = payload.get("camera_id", Config.DEFAULT_CAMERA_ID)
@@ -64,6 +66,7 @@ def api_camera_config():
 
 
 @camera_bp.route("/api/cameras/test", methods=["POST"])
+@require_admin_key
 def api_camera_test():
     payload = request.get_json(silent=True) or {}
     camera_id = payload.get("camera_id", Config.DEFAULT_CAMERA_ID)

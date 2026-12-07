@@ -9,13 +9,29 @@
     <div class="d-flex align-items-center gap-3">
         <i class="bi bi-wifi fs-5 text-info" id="settingsBannerIcon"></i>
         <div class="small" id="settingsBannerText">
-            <strong>Hardware Integration:</strong> ESP32-CAM-01 configured for <span class="font-mono">10.100.150.230</span>. Click <strong>Test Connection</strong> to verify live reachability.
+            <strong>Direct Cloud Architecture:</strong> ESP32-CAM uploads JPEG frames over HTTPS to <span class="font-mono">/api/esp32/frame</span> for cloud YOLOv8n ONNX inference.
         </div>
     </div>
     <span class="status-pill status-offline flex-shrink-0" id="cfgConnectionStatusPill">
         <span class="status-dot"></span>
         <span>DISCONNECTED</span>
     </span>
+</div>
+
+<div class="panel-card mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-8">
+            <label for="adminKeyInput" class="form-label small text-secondary">
+                Management Admin Key (<span class="font-mono">SURVEILLANCE_ADMIN_KEY</span>)
+            </label>
+            <input type="password" id="adminKeyInput" class="form-control form-control-dark font-mono" autocomplete="off" placeholder="Enter server SURVEILLANCE_ADMIN_KEY to authorize changes (never saved in browser)">
+        </div>
+        <div class="col-md-4">
+            <button type="button" id="unlockAdminBtn" class="btn btn-outline-info w-100">
+                <i class="bi bi-shield-check me-1"></i>Load Paired Devices
+            </button>
+        </div>
+    </div>
 </div>
 
 <div class="row g-4">
@@ -104,21 +120,21 @@
         </div>
     </div>
 
-    <!-- Remote PC Gateway Pairing -->
+    <!-- Direct ESP32-CAM Device Pairing -->
     <div class="col-12">
         <div class="panel-card">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                 <div>
-                    <h2 class="h6 fw-semibold mb-1">Remote PC Gateway Pairing</h2>
-                    <p class="small text-secondary mb-0">Pair a remote PC on the same Wi-Fi as your ESP32-CAM to run local AI detection and upload frames over HTTPS (no Cloudflare Tunnel needed).</p>
+                    <h2 class="h6 fw-semibold mb-1">ESP32-CAM Direct Cloud Pairing</h2>
+                    <p class="small text-secondary mb-0">Generate a private Bearer token for your ESP32-CAM firmware to upload frames directly over HTTPS (requires Admin Key above).</p>
                 </div>
                 <span class="badge text-bg-info font-mono">HTTPS Bearer Auth</span>
             </div>
 
             <div class="row g-3 align-items-end mb-3">
                 <div class="col-md-5">
-                    <label for="gwNameInput" class="form-label small text-secondary">Gateway Device Name</label>
-                    <input type="text" id="gwNameInput" class="form-control form-control-dark" value="Remote PC Gateway" placeholder="e.g. Lab PC Gateway">
+                    <label for="gwNameInput" class="form-label small text-secondary">Device Name</label>
+                    <input type="text" id="gwNameInput" class="form-control form-control-dark" value="ESP32-CAM Direct" placeholder="e.g. Entrance ESP32-CAM">
                 </div>
                 <div class="col-md-4">
                     <label for="gwCameraIdInput" class="form-label small text-secondary">Target Camera ID</label>

@@ -10,6 +10,7 @@ from services.alert_service import create_alert
 from services.auth_service import (
     check_rate_limit,
     rate_limit_exceeded_response,
+    require_admin_key,
 )
 from services.detection_service import record_detection
 from services.gateway_service import (
@@ -48,6 +49,7 @@ def require_gateway_auth(fn: Callable[..., Any]) -> Callable[..., Any]:
 # Dashboard Device Pairing & Management
 # ------------------------------------------------------------------
 @gateway_bp.route("/api/gateways", methods=["GET"])
+@require_admin_key
 def api_list_gateways():
     return jsonify(
         {
@@ -58,13 +60,14 @@ def api_list_gateways():
 
 
 @gateway_bp.route("/api/gateways/register", methods=["POST"])
+@require_admin_key
 def api_register_gateway():
     client_ip = request.remote_addr or "unknown"
     if not check_rate_limit(f"pair:{client_ip}", max_requests=10, window_seconds=60):
         return rate_limit_exceeded_response()
 
     payload = request.get_json(silent=True) or {}
-    name = payload.get("name", "Remote PC Gateway")
+    name = payload.get("name", "ESP32-CAM Direct")
     camera_id = payload.get("camera_id", Config.DEFAULT_CAMERA_ID)
     ok, message, data = register_gateway(name=name, camera_id=camera_id)
     status_code = 201 if ok else 400
@@ -72,6 +75,7 @@ def api_register_gateway():
 
 
 @gateway_bp.route("/api/gateways/<device_id>/revoke", methods=["POST"])
+@require_admin_key
 def api_revoke_gateway(device_id: str):
     ok, message = revoke_gateway(device_id)
     return jsonify({"success": ok, "message": message}), (200 if ok else 404)
@@ -100,6 +104,7 @@ def api_gateway_heartbeat():
     return jsonify({"success": True, "gateway": updated}), 200
 
 
+@gateway_bp.route("/api/esp32/frame", methods=["POST"])
 @gateway_bp.route("/api/gateway/frame", methods=["POST"])
 @require_gateway_auth
 def api_gateway_frame():

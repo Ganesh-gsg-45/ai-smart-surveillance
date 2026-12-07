@@ -2,6 +2,7 @@ venv/
 pc_gateway/venv/
 pc_gateway/gateway_config.json
 pc_gateway/event_queue.json
+firmware/**/secrets.h
 __pycache__/
 *.py[cod]
 instance/*.db

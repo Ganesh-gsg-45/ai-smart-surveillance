@@ -1,9 +1,19 @@
-"""AI detection event storage and analytics service."""
+"""AI detection event storage, YOLOv8n ONNX cloud inference, and analytics service."""
 
 import json
+import threading
+import time
 from typing import Any
 
+import cv2
+import numpy as np
+
+from config import Config
 from database.database import get_db_connection, utc_now_iso
+
+_cooldown_lock = threading.Lock()
+_last_detection_log: dict[tuple[str, str], float] = {}
+_last_alert_log: dict[str, float] = {}
 
 
 def list_detections(
@@ -143,20 +153,75 @@ def get_detection_analytics(db_path: str | None = None) -> dict[str, Any]:
 
 
 def get_ai_model_status() -> dict[str, Any]:
-    """Report live AI inference worker and YOLOv8n model status."""
-    from services.ai_worker import get_ai_worker_status
+    """Report cloud YOLOv8n ONNX model status without fabricating results."""
+    from services.yolo_onnx import get_cloud_detector
 
-    return get_ai_worker_status()
+    return get_cloud_detector().get_status()
 
 
-def process_stream_frame(frame_bytes: bytes, camera_id: str) -> dict[str, Any]:
-    """Hook for processing ESP32-CAM stream frames when an AI model is configured.
+def process_uploaded_frame(
+    jpeg_bytes: bytes,
+    camera_id: str,
+    db_path: str | None = None,
+) -> tuple[bytes, list[dict[str, Any]], dict[str, Any]]:
+    """Run cloud YOLOv8n ONNX inference on an uploaded JPEG frame and persist events."""
+    from services.alert_service import create_alert
+    from services.camera_service import get_settings
+    from services.yolo_onnx import get_cloud_detector
 
-    Returns an unconfigured status without generating fake detections or alerts.
-    """
-    _ = (frame_bytes, camera_id)
-    return {
-        "configured": False,
-        "status_label": "AI Detection Not Configured",
-        "detections": [],
-    }
+    detector = get_cloud_detector()
+    status = detector.get_status()
+    if not status["configured"]:
+        return jpeg_bytes, [], status
+
+    arr = np.frombuffer(jpeg_bytes, dtype=np.uint8)
+    frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if frame is None:
+        return jpeg_bytes, [], status
+
+    settings = get_settings(db_path)
+    try:
+        threshold = float(
+            settings.get("detection_threshold", Config.DEFAULT_DETECTION_THRESHOLD)
+        )
+    except (TypeError, ValueError):
+        threshold = Config.DEFAULT_DETECTION_THRESHOLD
+    restricted_enabled = settings.get("restricted_area_alerts", "false") == "true"
+
+    annotated, detections = detector.detect(frame, conf_threshold=threshold)
+    now = time.time()
+
+    with _cooldown_lock:
+        for det in detections:
+            cls_name = det["object_class"]
+            conf = det["confidence"]
+            log_key = (camera_id, cls_name)
+            if now - _last_detection_log.get(log_key, 0.0) >= 5.0:
+                _last_detection_log[log_key] = now
+                record_detection(
+                    {
+                        "camera_id": camera_id,
+                        "object_class": cls_name,
+                        "confidence": conf,
+                        "status": "DETECTED",
+                        "bbox": det["bbox"],
+                    },
+                    db_path=db_path,
+                )
+
+            if restricted_enabled and cls_name == "person":
+                if now - _last_alert_log.get(camera_id, 0.0) >= 15.0:
+                    _last_alert_log[camera_id] = now
+                    create_alert(
+                        {
+                            "camera_id": camera_id,
+                            "alert_type": "RESTRICTED_AREA_ENTRY",
+                            "severity": "HIGH",
+                            "message": f"YOLOv8n detected person ({conf * 100:.1f}% confidence).",
+                        },
+                        db_path=db_path,
+                    )
+
+    ok, encoded = cv2.imencode(".jpg", annotated, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+    out_bytes = encoded.tobytes() if ok else jpeg_bytes
+    return out_bytes, detections, detector.get_status()

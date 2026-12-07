@@ -3,6 +3,7 @@
 from flask import Blueprint, jsonify, render_template, request
 
 from services.alert_service import get_alert_analytics, list_event_history
+from services.auth_service import require_admin_key
 from services.camera_service import (
     get_camera_summary,
     get_settings,
@@ -109,20 +110,24 @@ def api_analytics():
     )
 
 
-@dashboard_bp.route("/api/settings", methods=["GET", "POST"])
-def api_settings():
+@dashboard_bp.route("/api/settings", methods=["GET"])
+def api_get_settings():
     summary = get_camera_summary()
     hw_connected = summary.get("primary_status") == "ONLINE"
+    return jsonify(
+        {
+            "settings": get_settings(),
+            "cameras": list_cameras(),
+            "hardware_connected": hw_connected,
+        }
+    )
 
-    if request.method == "GET":
-        return jsonify(
-            {
-                "settings": get_settings(),
-                "cameras": list_cameras(),
-                "hardware_connected": hw_connected,
-            }
-        )
 
+@dashboard_bp.route("/api/settings", methods=["POST"])
+@require_admin_key
+def api_update_settings():
+    summary = get_camera_summary()
+    hw_connected = summary.get("primary_status") == "ONLINE"
     payload = request.get_json(silent=True) or {}
     ok, message, settings = update_settings(payload)
     status_code = 200 if ok else 400
