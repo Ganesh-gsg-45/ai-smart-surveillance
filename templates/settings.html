@@ -9,7 +9,7 @@
     <div class="d-flex align-items-center gap-3">
         <i class="bi bi-wifi fs-5 text-info" id="settingsBannerIcon"></i>
         <div class="small" id="settingsBannerText">
-            <strong>PC Gateway Architecture:</strong> Local <span class="font-mono">pc_gateway/main.py</span> reads your ESP32-CAM stream, runs local AI detection, and uploads frames/events over HTTPS.
+            <strong>Direct Cloud Architecture:</strong> ESP32-CAM uploads JPEG frames over HTTPS directly to <span class="font-mono">/api/esp32/frame</span> for cloud YOLOv8n ONNX inference.
         </div>
     </div>
     <span class="status-pill status-offline flex-shrink-0" id="cfgConnectionStatusPill">
@@ -120,21 +120,21 @@
         </div>
     </div>
 
-    <!-- Remote PC Gateway Pairing -->
+    <!-- Direct ESP32-CAM Cloud Pairing -->
     <div class="col-12">
         <div class="panel-card">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                 <div>
-                    <h2 class="h6 fw-semibold mb-1">Remote PC Gateway Pairing</h2>
-                    <p class="small text-secondary mb-0">Generate a private Bearer token for <span class="font-mono">pc_gateway/main.py</span> to upload frames and detections over HTTPS (requires Admin Key above).</p>
+                    <h2 class="h6 fw-semibold mb-1">Direct ESP32-CAM Cloud Pairing</h2>
+                    <p class="small text-secondary mb-0">Generate a private Bearer token, then set <span class="font-mono">CLOUD_UPLOAD_URL</span> and <span class="font-mono">DEVICE_TOKEN</span> in <span class="font-mono">firmware/esp32_cam_cloud_uploader/secrets.h</span> (requires Admin Key above).</p>
                 </div>
                 <span class="badge text-bg-info font-mono">HTTPS Bearer Auth</span>
             </div>
 
             <div class="row g-3 align-items-end mb-3">
                 <div class="col-md-5">
-                    <label for="gwNameInput" class="form-label small text-secondary">Gateway Device Name</label>
-                    <input type="text" id="gwNameInput" class="form-control form-control-dark" value="Remote PC Gateway" placeholder="e.g. Lab PC Gateway">
+                    <label for="gwNameInput" class="form-label small text-secondary">Device Name</label>
+                    <input type="text" id="gwNameInput" class="form-control form-control-dark" value="ESP32-CAM Direct" placeholder="e.g. Entrance ESP32-CAM">
                 </div>
                 <div class="col-md-4">
                     <label for="gwCameraIdInput" class="form-label small text-secondary">Target Camera ID</label>

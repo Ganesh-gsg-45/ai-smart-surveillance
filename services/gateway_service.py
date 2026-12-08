@@ -218,9 +218,22 @@ def store_gateway_frame(
     ai_model: str = "",
     db_path: str | None = None,
 ) -> tuple[bool, str]:
-    """Validate and cache the latest JPEG frame uploaded by the PC gateway."""
+    """Validate, run cloud YOLOv8n ONNX inference, and cache the annotated JPEG frame."""
     if not is_valid_jpeg(jpeg_bytes):
         return False, "Invalid JPEG frame or exceeds 2MB size limit."
+
+    from services.detection_service import process_uploaded_frame
+
+    try:
+        annotated_bytes, _dets, cloud_ai = process_uploaded_frame(
+            jpeg_bytes, camera_id, db_path=db_path
+        )
+        effective_ai_status = cloud_ai.get("status_label") or "AI Detection Not Configured"
+        effective_ai_model = cloud_ai.get("model_name") or ""
+    except Exception:
+        annotated_bytes = jpeg_bytes
+        effective_ai_status = "AI Model Error"
+        effective_ai_model = ""
 
     now_iso = utc_now_iso()
     now_mono = time.monotonic()
@@ -231,12 +244,12 @@ def store_gateway_frame(
             del _frame_cache[oldest_key]
 
         _frame_cache[camera_id] = {
-            "frame_bytes": jpeg_bytes,
+            "frame_bytes": annotated_bytes,
             "received_at": now_iso,
             "monotonic_at": now_mono,
             "device_id": device_id,
-            "ai_status": ai_status,
-            "ai_model": ai_model,
+            "ai_status": effective_ai_status,
+            "ai_model": effective_ai_model,
         }
 
     conn = get_db_connection(db_path)
@@ -250,7 +263,7 @@ def store_gateway_frame(
                 updated_at = ?
             WHERE device_id = ?
             """,
-            (now_iso, now_iso, ai_status[:120], ai_model[:80], now_iso, device_id),
+            (now_iso, now_iso, effective_ai_status[:120], effective_ai_model[:80], now_iso, device_id),
         )
         conn.execute(
             """

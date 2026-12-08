@@ -61,26 +61,9 @@ def api_overview():
     settings = get_settings()
     gateway_summary = get_gateway_summary()
 
-    # Report PC-gateway AI status (do not invoke cloud YOLO ONNX)
-    ai_status = {
-        "configured": False,
-        "model_loaded": False,
-        "model_name": None,
-        "stream_connected": False,
-        "status_label": "AI Detection Not Configured",
-        "message": "Waiting for paired PC gateway to report AI status.",
-    }
-    pg = gateway_summary.get("primary_gateway")
-    if pg:
-        gw_ai = pg.get("ai_status") or "AI Detection Not Configured"
-        ai_status = {
-            "configured": gw_ai != "AI Detection Not Configured",
-            "model_loaded": gw_ai not in {"AI Detection Not Configured", "AI Model Error", ""},
-            "model_name": pg.get("ai_model") or None,
-            "stream_connected": gateway_summary["frame_available"],
-            "status_label": gw_ai,
-            "message": f"Reported by gateway {pg['device_id']} ({pg['status']}).",
-        }
+    # Report actual cloud YOLOv8n ONNX AI status directly
+    ai_status = get_ai_model_status()
+    ai_status["stream_connected"] = gateway_summary["frame_available"]
 
     return jsonify(
         {

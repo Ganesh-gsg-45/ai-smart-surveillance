@@ -311,9 +311,9 @@
             img.onerror = () => {
                 img.classList.add("d-none");
                 placeholder.classList.remove("d-none");
-                hudState.textContent = "GATEWAY: OFFLINE";
-                pTitle.textContent = "Waiting for remote PC gateway frames...";
-                pSub.textContent = "Run pc_gateway on the PC connected to the ESP32-CAM Wi-Fi network to upload live frames.";
+                hudState.textContent = "ESP32-CAM: OFFLINE";
+                pTitle.textContent = "Waiting for ESP32-CAM uploads...";
+                pSub.textContent = "Power on your ESP32-CAM with Wi-Fi and direct cloud firmware configured to upload frames over HTTPS.";
                 applyStatusPill(document.getElementById("liveStatusPill"), "OFFLINE");
                 applyStatusPill(document.getElementById("globalCameraStatus"), "OFFLINE");
                 const infoStatus = document.getElementById("infoCameraStatus");
@@ -322,17 +322,17 @@
             img.onload = () => {
                 placeholder.classList.add("d-none");
                 img.classList.remove("d-none");
-                hudState.textContent = "GATEWAY: LIVE";
+                hudState.textContent = "CLOUD RELAY: LIVE";
                 applyStatusPill(document.getElementById("liveStatusPill"), "ONLINE");
                 applyStatusPill(document.getElementById("globalCameraStatus"), "ONLINE");
                 const infoStatus = document.getElementById("infoCameraStatus");
-                if (infoStatus) infoStatus.textContent = "Connected (Gateway)";
+                if (infoStatus) infoStatus.textContent = "Connected (Direct Cloud)";
                 if (lastFrameEl) lastFrameEl.textContent = new Date().toISOString();
             };
 
-            hudState.textContent = "GATEWAY: CONNECTING";
-            pTitle.textContent = "Connecting to remote PC gateway relay...";
-            pSub.textContent = "Fetching latest JPEG frame from paired gateway.";
+            hudState.textContent = "CLOUD RELAY: CONNECTING";
+            pTitle.textContent = "Waiting for ESP32-CAM uploads...";
+            pSub.textContent = "Checking latest JPEG frame uploaded directly to the cloud.";
             refreshRelayFrame();
             stopGatewayFramePolling();
             gatewayFrameTimer = setInterval(refreshRelayFrame, 1000);
@@ -837,7 +837,7 @@
         const regGwBtn = document.getElementById("registerGatewayBtn");
         if (regGwBtn) {
             regGwBtn.addEventListener("click", async () => {
-                const name = document.getElementById("gwNameInput")?.value.trim() || "Remote PC Gateway";
+                const name = document.getElementById("gwNameInput")?.value.trim() || "ESP32-CAM Direct";
                 const cameraId = document.getElementById("gwCameraIdInput")?.value.trim() || "ESP32-CAM-01";
                 const box = document.getElementById("gwTokenResultBox");
                 try {
@@ -849,17 +849,13 @@
                     if (box) {
                         box.classList.remove("d-none");
                         box.innerHTML = `
-                            <div class="fw-semibold text-info mb-1">Gateway Paired: ${escapeHtml(gw.device_id)}</div>
-                            <div class="mb-2">Copy this into <code>pc_gateway/gateway_config.json</code> (shown once, never stored in browser):</div>
-                            <pre class="p-2 rounded bg-dark text-light font-mono mb-0" style="white-space: pre-wrap;">{
-  "camera_id": "${escapeHtml(gw.camera_id)}",
-  "camera_ip": "&lt;ESP32_CAM_LOCAL_IP&gt;",
-  "cloud_url": "${escapeHtml(window.location.origin)}",
-  "gateway_token": "${escapeHtml(gw.token)}",
-  "model_type": "opencv_mog2"
-}</pre>`;
+                            <div class="fw-semibold text-info mb-1">Device Paired: ${escapeHtml(gw.device_id)}</div>
+                            <div class="mb-2">Set <code>CLOUD_UPLOAD_URL</code> and <code>DEVICE_TOKEN</code> in <code>firmware/esp32_cam_cloud_uploader/secrets.h</code> (shown once, never stored in browser):</div>
+                            <pre class="p-2 rounded bg-dark text-light font-mono mb-0" style="white-space: pre-wrap;">#define CAMERA_ID "${escapeHtml(gw.camera_id)}"
+#define CLOUD_UPLOAD_URL "${escapeHtml(window.location.origin)}/api/esp32/frame"
+#define DEVICE_TOKEN "${escapeHtml(gw.token)}"</pre>`;
                     }
-                    showToast("Gateway pairing token generated.");
+                    showToast("Device pairing token generated.");
                     await loadGatewaysTable();
                 } catch (err) {
                     showToast(err.message);
